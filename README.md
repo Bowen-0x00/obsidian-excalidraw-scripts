@@ -214,6 +214,15 @@ Install [`Action-Icon-Library.md`](Scripts/icon/Action-Icon-Library.md). Require
   </tr>
 </table>
 
+### Arrow Path Editor 1.0.0
+
+Install [`Action-Arrow-Segment-Editor.md`](Scripts/arrow/Action-Arrow-Segment-Editor.md) (standalone, no background engine required).
+
+- **On-canvas segment & vertex handles:** Select any multi-point arrow or line to reveal clickable/draggable midpoint pills and vertex dots directly on the canvas, keeping adjacent orthogonal corners aligned without diagonal drift.
+- **Synchronized floating panel & SVG preview:** Click segments or points in the panel preview, nudge with the directional pad or `Alt + Arrows` (or toggle full arrow-key capture), and adjust step presets or exact scene coordinates.
+- **End-anchor protection (auto-jog):** Shifting the first or last segment perpendicular to a bound endpoint automatically inserts a clean 90° detour step instead of detaching the arrow; toggle off to slide ports along the bound shape while updating `fixedPoint`.
+- **Topology helpers:** Add U-detour jogs, split segments at midpoints, center interior segments between neighbors, simplify collinear points, convert `elbowed` arrows to free polylines, and undo via `Ctrl+Z` or panel history.
+
 ## Install from the custom script market
 
 1. Install and enable [Excalidraw-ymjr](https://github.com/Bowen-0x00/obsidian-excalidraw-plugin-ymjr/releases). The plugin repository documents BRAT and manual installation; this repository does not install the plugin itself.

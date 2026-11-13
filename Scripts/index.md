@@ -21,6 +21,7 @@
 
 | Script | Details |
 | --- | --- |
+|<span>Action-Arrow-Segment-Editor.md</span>|[[#Action-Arrow-Segment-Editor]]|
 |<span>Action-Fixed-Length-Panel.md</span>|[[#Action-Fixed-Length-Panel]]|
 |<span>Action-Measure-Panel.md</span>|[[#Action-Measure-Panel]]|
 |<span>Action-Toggle-Arrow-Head.md</span>|[[#Action-Toggle-Arrow-Head]]|
@@ -462,6 +463,23 @@ https://raw.githubusercontent.com/Bowen-0x00/obsidian-excalidraw-scripts/main/Sc
   <tr valign="top"><td class="label">Source</td><td class="data"><a href="https://raw.githubusercontent.com/Bowen-0x00/obsidian-excalidraw-scripts/main/Scripts/animation/Feature-Arrow-Animation-Engine.md">File on GitHub</a></td></tr>
   <tr valign="top"><td class="label">Description</td><td class="data">后台引擎：支持流光、穿梭、以及基于轨迹运算的飞行箭头动画。</td></tr>
   <tr valign="top"><td class="label">Autorun</td><td class="data">true</td></tr>
+  <tr valign="top"><td class="label">License</td><td class="data">MIT</td></tr>
+</table>
+
+## Action-Arrow-Segment-Editor
+
+```excalidraw-script-install
+https://raw.githubusercontent.com/Bowen-0x00/obsidian-excalidraw-scripts/main/Scripts/arrow/Action-Arrow-Segment-Editor.md
+```
+<table>
+  <tr valign="top"><td class="label">Name</td><td class="data">折线箭头坐标精调面板</td></tr>
+  <tr valign="top"><td class="label">Author</td><td class="data">ymjr</td></tr>
+  <tr valign="top"><td class="label">Version</td><td class="data">1.0.0</td></tr>
+  <tr valign="top"><td class="label">Source</td><td class="data"><a href="https://raw.githubusercontent.com/Bowen-0x00/obsidian-excalidraw-scripts/main/Scripts/arrow/Action-Arrow-Segment-Editor.md">File on GitHub</a></td></tr>
+  <tr valign="top"><td class="label">Description</td><td class="data">交互式悬浮面板与画布手柄：直观选中多点折线/箭头的任意边或顶点，支持画布直接拖拽、方向键/十字键微调、坐标精设与拐点增删。</td></tr>
+  <tr valign="top"><td class="label">Usage</td><td class="data">运行脚本打开/关闭控制面板，在画布中选中任意折线或箭头，即可在画布手柄或面板预览图上点击边/点进行上下左右移动、坐标精调或加减拐点。</td></tr>
+  <tr valign="top"><td class="label">Features</td><td class="data"><ul><li>双向交互：支持在画布实时高亮手柄上直接拖拽边/顶点，也支持在面板 SVG 预览图中点击选择</li><li>按边调整：平移整条边（同时移动两端点），自动保持相邻直角正交不斜</li><li>首尾锚点保护：移动连接图形的起始/结束边时，自动折出干净的 90° 阶梯过渡，不脱离绑定元素</li><li>精准控制：支持步长预设、十字键/键盘方向键微调、场景坐标精确输入、水平/垂直拉直与居中对齐</li><li>拓扑工具：支持一键折出 U 型绕行弯、插入中点、清理共线冗余点、切换自由折线模式</li><li>支持原生 Ctrl+Z 撤销与面板内一键回退，多视图/弹出窗口隔离互不干扰</li></ul></td></tr>
+  <tr valign="top"><td class="label">Autorun</td><td class="data">false</td></tr>
   <tr valign="top"><td class="label">License</td><td class="data">MIT</td></tr>
 </table>
 
