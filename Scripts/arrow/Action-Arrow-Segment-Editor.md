@@ -2,14 +2,14 @@
 name: 折线箭头坐标精调面板
 description: 交互式悬浮面板与画布手柄：直观选中多点折线/箭头的任意边或顶点，支持画布直接拖拽、方向键/十字键微调、坐标精设与拐点增删。
 author: ymjr
-version: 1.0.0
+version: 1.0.1
 license: MIT
-usage: 运行脚本打开/关闭控制面板，在画布中选中任意折线或箭头，即可在画布手柄或面板预览图上点击边/点进行上下左右移动、坐标精调或加减拐点。
+usage: 运行脚本打开/关闭控制面板，在画布中选中任意折线或箭头，即可在画布手柄或面板预览图上点击边/点，以默认 5px 步长移动、坐标精调或加减拐点；移动绑定端点所在边时直接调整绑定点，不自动新增节点。
 features:
   - 双向交互：支持在画布实时高亮手柄上直接拖拽边/顶点，也支持在面板 SVG 预览图中点击选择
   - 按边调整：平移整条边（同时移动两端点），自动保持相邻直角正交不斜
-  - 首尾锚点保护：移动连接图形的起始/结束边时，自动折出干净的 90° 阶梯过渡，不脱离绑定元素
-  - 精准控制：支持步长预设、十字键/键盘方向键微调、场景坐标精确输入、水平/垂直拉直与居中对齐
+  - 绑定端点随边移动：调整起始/结束边时直接更新绑定点位置，保留绑定关系，不自动新增节点
+  - 精准控制：默认步长 5px，支持步长预设、十字键/键盘方向键微调、场景坐标精确输入、水平/垂直拉直与居中对齐
   - 拓扑工具：支持一键折出 U 型绕行弯、插入中点、清理共线冗余点、切换自由折线模式
   - 支持原生 Ctrl+Z 撤销与面板内一键回退，多视图/弹出窗口隔离互不干扰
 dependencies: []
@@ -40,7 +40,6 @@ var locales = {
     btn_handles_title: "开关画布直接拖拽手柄",
     btn_kbd_title: "开关方向键直接微调 (开启后 ↑↓←→ 直接移动当前边/点，Alt+方向键始终可用)",
     btn_undo_title: "撤销上一步",
-    protect_endpoints: "首尾锚点保护 (自动折出拐角)",
     step_label: "步长(px)",
     seg_info: "边 E{idx} · {orient} · 长 {len}px",
     pt_info: "点 P{idx} / {total}",
@@ -92,7 +91,6 @@ var locales = {
     btn_handles_title: "Toggle on-canvas interactive handles",
     btn_kbd_title: "Toggle arrow-key capture (↑↓←→ nudges selected edge/point; Alt+Arrows always works)",
     btn_undo_title: "Undo last edit",
-    protect_endpoints: "Protect end anchors (auto-jog)",
     step_label: "Step (px)",
     seg_info: "Edge E{idx} · {orient} · {len}px",
     pt_info: "Point P{idx} / {total}",
@@ -319,72 +317,14 @@ locales["zh-tw"] = locales.zh;
     return { nextEl, absPts };
   }
 
-  function computeMovedSegmentAbsPoints(origAbsPts, segIdx, dx, dy, protectEndpoints) {
-    const n = origAbsPts.length;
+  function computeMovedSegmentAbsPoints(origAbsPts, segIdx, dx, dy) {
     const pts = origAbsPts.map((p) => [p[0], p[1]]);
-    const nextSegIdx = segIdx;
-
-    if (!protectEndpoints) {
-      pts[segIdx][0] += dx;
-      pts[segIdx][1] += dy;
-      pts[segIdx + 1][0] += dx;
-      pts[segIdx + 1][1] += dy;
-      return { pts, nextSegIdx };
-    }
-
-    const touchesStart = segIdx === 0;
-    const touchesEnd = segIdx === n - 2;
-    const pStart = pts[0];
-    const pEnd = pts[n - 1];
-    const orient = getSegmentOrientation(pts[segIdx], pts[segIdx + 1]);
-    const isParallel =
-      (orient === "H" && Math.abs(dy) < 1e-4) ||
-      (orient === "V" && Math.abs(dx) < 1e-4);
-
-    if (touchesStart && touchesEnd) {
-      if (isParallel) return { pts, nextSegIdx };
-      const shifted0 = [pStart[0] + dx, pStart[1] + dy];
-      const shifted1 = [pEnd[0] + dx, pEnd[1] + dy];
-      return { pts: [pStart, shifted0, shifted1, pEnd], nextSegIdx: 1 };
-    }
-
-    if (touchesStart) {
-      if (isParallel) {
-        pts[1][0] += dx;
-        pts[1][1] += dy;
-        return { pts, nextSegIdx };
-      }
-      const p1 = pts[1];
-      const result = [
-        pStart,
-        [pStart[0] + dx, pStart[1] + dy],
-        [p1[0] + dx, p1[1] + dy],
-        ...pts.slice(2)
-      ];
-      return { pts: result, nextSegIdx: 1 };
-    }
-
-    if (touchesEnd) {
-      if (isParallel) {
-        pts[n - 2][0] += dx;
-        pts[n - 2][1] += dy;
-        return { pts, nextSegIdx };
-      }
-      const pPrev = pts[n - 2];
-      const result = [
-        ...pts.slice(0, n - 2),
-        [pPrev[0] + dx, pPrev[1] + dy],
-        [pEnd[0] + dx, pEnd[1] + dy],
-        pEnd
-      ];
-      return { pts: result, nextSegIdx: segIdx };
-    }
-
+    // Keep topology unchanged; commitAbsPoints updates any moved endpoint bindings.
     pts[segIdx][0] += dx;
     pts[segIdx][1] += dy;
     pts[segIdx + 1][0] += dx;
     pts[segIdx + 1][1] += dy;
-    return { pts, nextSegIdx };
+    return pts;
   }
 
   // ==========================================
@@ -396,8 +336,7 @@ locales["zh-tw"] = locales.zh;
     mode: "edge", // "edge" | "point"
     segIdx: 0,
     ptIdx: 0,
-    step: 10,
-    protectEndpoints: true,
+    step: 5,
     snapToStep: true,
     showHandles: true,
     captureArrows: false,
@@ -542,14 +481,7 @@ locales["zh-tw"] = locales.zh;
     clampIndices(absPts.length);
 
     if (state.mode === "edge") {
-      const { pts, nextSegIdx } = computeMovedSegmentAbsPoints(
-        absPts,
-        state.segIdx,
-        dx,
-        dy,
-        state.protectEndpoints
-      );
-      state.segIdx = nextSegIdx;
+      const pts = computeMovedSegmentAbsPoints(absPts, state.segIdx, dx, dy);
       commitAbsPoints(el, pts);
     } else {
       const pts = absPts.map((p) => [p[0], p[1]]);
@@ -1082,21 +1014,6 @@ locales["zh-tw"] = locales.zh;
       grid-template-columns: repeat(2, 1fr);
       gap: 5px;
     }
-    #${PANEL_ID} .ymjr-toggle-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      font-size: 11.5px;
-      color: var(--text-muted);
-    }
-    #${PANEL_ID} .ymjr-toggle-row label {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      cursor: pointer;
-      color: var(--text-normal);
-    }
     #${PANEL_ID} .ymjr-empty {
       padding: 24px 12px;
       text-align: center;
@@ -1173,21 +1090,14 @@ locales["zh-tw"] = locales.zh;
             <div style="font-size:11px; color:var(--text-muted);">${t("step_label")}</div>
             <div class="ymjr-step-presets">
               <button data-step="1">1</button>
-              <button data-step="5">5</button>
-              <button data-step="10" class="is-active">10</button>
+              <button data-step="5" class="is-active">5</button>
+              <button data-step="10">10</button>
               <button data-step="20">20</button>
             </div>
             <div class="ymjr-input-row">
-              <input id="ymjr-step-input" type="number" min="0.5" step="1" value="10" />
+              <input id="ymjr-step-input" type="number" min="0.5" step="1" value="5" />
             </div>
           </div>
-        </div>
-
-        <div class="ymjr-toggle-row">
-          <label title="${t("protect_endpoints")}">
-            <input type="checkbox" id="ymjr-chk-protect" checked />
-            <span>${t("protect_endpoints")}</span>
-          </label>
         </div>
 
         <div id="ymjr-coord-box" class="ymjr-coord-grid"></div>
@@ -1252,7 +1162,6 @@ locales["zh-tw"] = locales.zh;
   const coordBoxEl = panel.querySelector("#ymjr-coord-box");
   const toolsGridEl = panel.querySelector("#ymjr-tools-grid");
   const stepInputEl = panel.querySelector("#ymjr-step-input");
-  const protectChkEl = panel.querySelector("#ymjr-chk-protect");
   const btnHandlesEl = panel.querySelector("#ymjr-btn-handles");
   const btnKbdEl = panel.querySelector("#ymjr-btn-kbd");
   const btnUndoEl = panel.querySelector("#ymjr-btn-undo");
@@ -1807,14 +1716,7 @@ locales["zh-tw"] = locales.zh;
 
     const currentEl = getActiveArrow() || ds.origEl;
     if (ds.type === "edge") {
-      const { pts, nextSegIdx } = computeMovedSegmentAbsPoints(
-        ds.origAbsPts,
-        ds.idx,
-        dx,
-        dy,
-        state.protectEndpoints
-      );
-      state.segIdx = nextSegIdx;
+      const pts = computeMovedSegmentAbsPoints(ds.origAbsPts, ds.idx, dx, dy);
       ds.lastComputedPts = pts;
       ds.hudText = dx !== 0 && dy !== 0 ? `Δx:${dx} Δy:${dy}` : dx !== 0 ? `Δx: ${dx}px` : `Δy: ${dy}px`;
       commitAbsPoints(currentEl, pts, { captureUpdate: "EVENTUALLY", pushUndo: false });
@@ -1899,7 +1801,7 @@ locales["zh-tw"] = locales.zh;
   btnCenter.onclick = centerCurrentSegment;
 
   const syncStepUI = (val) => {
-    state.step = Math.max(0.5, Number(val) || 10);
+    state.step = Math.max(0.5, Number(val) || 5);
     stepInputEl.value = String(state.step);
     panel.querySelectorAll(".ymjr-step-presets button").forEach((b) => {
       b.classList.toggle("is-active", Number(b.dataset.step) === state.step);
@@ -1909,10 +1811,6 @@ locales["zh-tw"] = locales.zh;
     b.onclick = () => syncStepUI(b.dataset.step);
   });
   stepInputEl.addEventListener("change", () => syncStepUI(stepInputEl.value));
-
-  protectChkEl.addEventListener("change", () => {
-    state.protectEndpoints = protectChkEl.checked;
-  });
 
   btnHandlesEl.onclick = () => {
     state.showHandles = !state.showHandles;
